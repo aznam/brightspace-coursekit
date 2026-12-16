@@ -22,6 +22,9 @@
     .hint { margin-top: 5px; color: #64748b; font-size: .76rem; line-height: 1.45; }
     button { width: 100%; margin-top: 18px; padding: 13px 15px; border: 0; border-radius: 6px; background: #c2410c; color: #fff; font-size: .95rem; font-weight: 800; cursor: pointer; }
     button.secondary { margin-top: 10px; background: #1e293b; }
+    button.clear { background: #fff; color: #991b1b; border: 1px solid #fecaca; }
+    .action-row { display: flex; gap: 10px; margin-top: 12px; }
+    .action-row button { margin-top: 0; }
     .preview-box { min-height: 260px; padding: 16px; border: 1px dashed #cbd5e1; border-radius: 5px; background: #f8fafc; overflow-x: auto; }
     .code-box { min-height: 230px; background: #0f172a; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.45; }
     .status { min-height: 1.2em; margin-top: 8px; font-size: .82rem; color: #166534; }
@@ -44,13 +47,19 @@
         </div>
         <div>
           <label for="input-count">Nombre d'exercices</label>
-          <input id="input-count" type="number" min="1" max="50" step="1" value="3">
+          <input id="input-count" type="number" min="0" max="50" step="1" value="0">
         </div>
       </div>
 
       <label for="input-general-feedback">Feedback général</label>
       <textarea id="input-general-feedback" placeholder="Saisissez ici le feedback général applicable à l'ensemble du travail..."></textarea>
+      <div class="hint">Choisissez 0 exercice pour produire uniquement un feedback général.</div>
       <div class="hint">Même mise en forme automatique que pour les exercices : paragraphes, listes à puces et listes numérotées.</div>
+
+      <div class="action-row">
+        <button type="button" onclick="generateFeedback()">Générer le feedback HTML</button>
+        <button type="button" class="clear" onclick="clearFeedback()">Clear</button>
+      </div>
 
       <button type="button" onclick="buildExerciseEditors()">Créer les exercices</button>
       <div id="exercise-editors"></div>
@@ -61,7 +70,7 @@
     <section class="panel">
       <h2>2. Aperçu & code</h2>
       <label>Aperçu Brightspace</label>
-      <div id="preview" class="preview-box"><em style="color:#94a3b8;font-size:.9em;">Saisissez le feedback de chaque exercice puis générez le HTML.</em></div>
+      <div id="preview" class="preview-box"><em style="color:#94a3b8;font-size:.9em;">Saisissez un feedback général ou créez des exercices, puis générez le HTML.</em></div>
       <label for="output-code">Code HTML</label>
       <textarea id="output-code" class="code-box" readonly></textarea>
       <button type="button" class="secondary" onclick="copyOutput()">Copier le HTML</button>
@@ -100,7 +109,9 @@
   }
 
   function buildExerciseEditors() {
-    const count = Math.max(1, Math.min(50, parseInt(document.getElementById('input-count').value || '1', 10)));
+    const requested = Number.parseInt(document.getElementById('input-count').value, 10);
+    const count = Number.isNaN(requested) ? 0 : Math.max(0, Math.min(50, requested));
+    document.getElementById('input-count').value = count;
     const container = document.getElementById('exercise-editors');
     container.innerHTML = '';
     for (let i = 1; i <= count; i++) {
@@ -114,6 +125,16 @@
         <textarea id="exercise-text-${i}" data-exercise-text="${i}" placeholder="Saisissez ici le feedback de l'exercice ${i}..."></textarea>`;
       container.appendChild(block);
     }
+  }
+
+  function clearFeedback() {
+    document.getElementById('input-general-feedback').value = '';
+    document.querySelectorAll('[data-exercise-text]').forEach(field => { field.value = ''; });
+    document.getElementById('output-code').value = '';
+    document.getElementById('preview').innerHTML = '<em style="color:#94a3b8;font-size:.9em;">Saisissez un feedback général ou créez des exercices, puis générez le HTML.</em>';
+    const status = document.getElementById('status');
+    status.textContent = 'Feedbacks effacés.';
+    status.style.color = '#166534';
   }
 
   function formatFeedbackText(text, textMain) {
@@ -171,7 +192,10 @@
     const title = document.getElementById('input-title').value.trim() || 'Feedback';
     const generalFeedback = document.getElementById('input-general-feedback').value.trim();
     const textareas = Array.from(document.querySelectorAll('[data-exercise-text]'));
-    if (!textareas.length) { alert("Créez d'abord les exercices."); return; }
+    if (!generalFeedback && !textareas.length) {
+      alert('Saisissez un feedback général ou créez au moins un exercice.');
+      return;
+    }
 
     const generalFeedbackHtml = generalFeedback ? `
     <div style="margin:0 0 22px 0;border:1px solid ${border};border-left:4px solid ${structure};background:#ffffff;box-sizing:border-box;">

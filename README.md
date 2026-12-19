@@ -285,9 +285,17 @@ Consequently, the project may contain bugs, incomplete implementations, ineffici
 
 Users and contributors should review and test the software before relying on it, particularly in production environments.
 
+## Disclaimer
+
+This code was generated with the assistance of Codex (GPT-6) and may contain errors.
+
 ## Author
 
-Aznam Yacoub  
+Aznam Yacoub, PhD, Computer Science
+
+School of Computer Science, University of Windsor, Windsor, ON, Canada
+
+This project was developed independently and in a personal capacity. The institutional affiliation is provided for identification purposes only and does not imply institutional endorsement.
 
 ## License
 
